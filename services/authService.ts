@@ -82,7 +82,8 @@ class AuthService {
     return user || null;
   }
 
-  async register(userData: Omit<User, 'id' | 'password_hash' | 'status'>, pass: string): Promise<User> {
+  // Updated signature to correctly reflect that password_texto_plano and hiringDate are handled internally
+  async register(userData: Omit<User, 'id' | 'password_hash' | 'status' | 'password_texto_plano' | 'hiringDate'>, pass: string): Promise<User> {
     const users = this.getUsers();
     const hash = await this.hashPassword(pass);
     

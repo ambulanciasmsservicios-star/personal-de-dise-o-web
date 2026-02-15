@@ -72,6 +72,9 @@ export const MOCK_ATTENDANCE: Attendance[] = [
     latIn: -33.4000, 
     lngIn: -70.6000, 
     isOutsidePerimeter: false, 
-    status: 'present' 
+    status: 'present',
+    // Added missing Attendance properties
+    type: 'NORMAL',
+    validationStatus: 'VALIDADO'
   }
 ];

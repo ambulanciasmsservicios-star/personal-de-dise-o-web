@@ -21,27 +21,19 @@ export interface CredentialConfig {
   primaryColor: string;
   orientation: 'vertical' | 'horizontal';
   isDoubleSided: boolean;
-  
-  // Visibilidad Frontal
   showDepartment: boolean;
   showBranch: boolean;
   showDates: boolean;
   showDni: boolean;
-  
-  // Diseño Frontal - General
   fontColor: string;
   fontSize: number;
   headerHeight: number;
-  
-  // Diseño Frontal - Multimedia
   avatarSize: number;
   avatarPosX: number;
   avatarPosY: number;
   qrSize: number;
   qrPosX: number;
   qrPosY: number;
-
-  // Diseño Frontal - Textos
   namePosX: number;
   namePosY: number;
   nameSize: number;
@@ -51,29 +43,21 @@ export interface CredentialConfig {
   fieldsPosX: number;
   fieldsPosY: number;
   fieldsSize: number;
-
-  // Diseño Reverso - Estilo Base
   backPrimaryColor: string;
   backFontColor: string;
-  
-  // Diseño Reverso - Visibilidad de Elementos
   backShowAvatar: boolean;
   backShowQr: boolean;
   backShowName: boolean;
   backShowRole: boolean;
-  backShowFields: boolean; // DNI, Depto, Sede
+  backShowFields: boolean;
   backShowDisclaimer: boolean;
   backShowSignature: boolean;
-
-  // Diseño Reverso - Multimedia Posiciones
   backAvatarSize: number;
   backAvatarPosX: number;
   backAvatarPosY: number;
   backQrSize: number;
   backQrPosX: number;
   backQrPosY: number;
-
-  // Diseño Reverso - Textos Posiciones
   backNamePosX: number;
   backNamePosY: number;
   backNameSize: number;
@@ -83,8 +67,6 @@ export interface CredentialConfig {
   backFieldsPosX: number;
   backFieldsPosY: number;
   backFieldsSize: number;
-
-  // Diseño Reverso - Específicos (Disclaimer/Firma)
   backDisclaimerText: string;
   backDisclaimerSize: number;
   backDisclaimerPosX: number;
@@ -110,16 +92,6 @@ export interface User {
   status: 'active' | 'pending' | 'inactive';
   lastLogin?: string;
   credentialConfig?: CredentialConfig;
-}
-
-export interface AccessLog {
-  id: string;
-  userId: string;
-  email: string;
-  timestamp: string;
-  ip: string;
-  result: 'SUCCESS' | 'FAILURE';
-  browser: string;
 }
 
 export interface Branch {
@@ -160,6 +132,11 @@ export interface Attendance {
   lngIn: number;
   isOutsidePerimeter: boolean;
   status: 'present' | 'late' | 'early_out' | 'no_shift';
+  type: 'NORMAL' | 'EXTRA';
+  validationStatus: 'VALIDADO' | 'PENDIENTE_VALIDACION' | 'RECHAZADO';
+  // Campos de registro administrativo
+  registeredById?: string;
+  registeredByName?: string;
 }
 
 export interface SystemRequest {
@@ -170,6 +147,10 @@ export interface SystemRequest {
   details: string;
   date: string;
   createdAt: string;
+  startTime?: string;
+  endTime?: string;
+  totalHours?: number;
+  isOvertimeConfirmed?: boolean;
 }
 
 export interface Payroll {
@@ -191,4 +172,14 @@ export interface AuditLog {
   timestamp: string;
   action: string;
   details: string;
+}
+
+export interface AccessLog {
+  id: string;
+  userId: string;
+  email: string;
+  timestamp: string;
+  ip: string;
+  result: 'SUCCESS' | 'FAILURE';
+  browser: string;
 }

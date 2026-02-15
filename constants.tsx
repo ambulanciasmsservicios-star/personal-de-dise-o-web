@@ -12,14 +12,18 @@ import {
   CalendarDays,
   PlusCircle,
   BarChart3,
-  Receipt
+  Receipt,
+  AlertTriangle,
+  UserCheck
 } from 'lucide-react';
 
 export const NAVIGATION_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: <Activity className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
   { id: 'calendar', label: 'Mi Calendario', icon: <CalendarDays className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
   { id: 'attendance', label: 'Mi Asistencia', icon: <Clock className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
+  { id: 'admin_attendance', label: 'Registro Manual', icon: <UserCheck className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
   { id: 'extra_shifts', label: 'Turnos Extra', icon: <PlusCircle className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
+  { id: 'delay_control', label: 'Control Retrasos', icon: <AlertTriangle className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
   { id: 'hours_control', label: 'Control de Horas', icon: <BarChart3 className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
   { id: 'payroll_v2', label: 'Liquidaciones', icon: <Receipt className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
   { id: 'shifts', label: 'Planificación Base', icon: <Calendar className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
