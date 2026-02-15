@@ -21,20 +21,77 @@ export interface CredentialConfig {
   primaryColor: string;
   orientation: 'vertical' | 'horizontal';
   isDoubleSided: boolean;
+  
+  // Visibilidad Frontal
   showDepartment: boolean;
   showBranch: boolean;
   showDates: boolean;
   showDni: boolean;
-  // Propiedades de Diseño Avanzado
+  
+  // Diseño Frontal - General
   fontColor: string;
   fontSize: number;
-  avatarSize: number;
-  qrSize: number;
   headerHeight: number;
-  avatarPosY: number; // Offset desde el header
+  
+  // Diseño Frontal - Multimedia
+  avatarSize: number;
+  avatarPosX: number;
+  avatarPosY: number;
+  qrSize: number;
   qrPosX: number;
   qrPosY: number;
-  textPadding: number;
+
+  // Diseño Frontal - Textos
+  namePosX: number;
+  namePosY: number;
+  nameSize: number;
+  rolePosX: number;
+  rolePosY: number;
+  roleSize: number;
+  fieldsPosX: number;
+  fieldsPosY: number;
+  fieldsSize: number;
+
+  // Diseño Reverso - Estilo Base
+  backPrimaryColor: string;
+  backFontColor: string;
+  
+  // Diseño Reverso - Visibilidad de Elementos
+  backShowAvatar: boolean;
+  backShowQr: boolean;
+  backShowName: boolean;
+  backShowRole: boolean;
+  backShowFields: boolean; // DNI, Depto, Sede
+  backShowDisclaimer: boolean;
+  backShowSignature: boolean;
+
+  // Diseño Reverso - Multimedia Posiciones
+  backAvatarSize: number;
+  backAvatarPosX: number;
+  backAvatarPosY: number;
+  backQrSize: number;
+  backQrPosX: number;
+  backQrPosY: number;
+
+  // Diseño Reverso - Textos Posiciones
+  backNamePosX: number;
+  backNamePosY: number;
+  backNameSize: number;
+  backRolePosX: number;
+  backRolePosY: number;
+  backRoleSize: number;
+  backFieldsPosX: number;
+  backFieldsPosY: number;
+  backFieldsSize: number;
+
+  // Diseño Reverso - Específicos (Disclaimer/Firma)
+  backDisclaimerText: string;
+  backDisclaimerSize: number;
+  backDisclaimerPosX: number;
+  backDisclaimerPosY: number;
+  backSignaturePosX: number;
+  backSignaturePosY: number;
+  backSignatureSize: number;
 }
 
 export interface User {
@@ -52,7 +109,6 @@ export interface User {
   hiringDate: string;
   status: 'active' | 'pending' | 'inactive';
   lastLogin?: string;
-  // Configuración de credencial persistente por usuario
   credentialConfig?: CredentialConfig;
 }
 

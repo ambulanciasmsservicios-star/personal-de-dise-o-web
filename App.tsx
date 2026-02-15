@@ -12,17 +12,24 @@ import NotificationCenter from './components/NotificationCenter';
 import CredentialCard from './components/CredentialCard';
 import UsersTable from './components/UsersTable';
 import UserEditModal from './components/UserEditModal';
+import BranchModal from './components/BranchModal';
 import ShiftPlanner from './components/ShiftPlanner';
 import ShiftCalendar from './components/ShiftCalendar';
-import PayrollManager from './components/PayrollManager';
+import PayrollV2 from './components/PayrollV2';
+import HoursControl from './components/HoursControl';
+import ExtraShiftPlanner from './components/ExtraShiftPlanner';
 import RequestsCenter from './components/RequestsCenter';
 import AdminAttendance from './components/AdminAttendance';
 import Login from './pages/Login';
 import Register from './pages/Register';
 import { 
   Loader2, Settings2, Download, Palette, Layout as LayoutIcon, Eye, 
-  User as UserIcon, Type, Move, Maximize, Sliders, Save, RefreshCw
+  User as UserIcon, Type, Move, Maximize, Sliders, Save, RefreshCw, Layers, Box, Columns, Square, Plus, Trash2, Edit3, MapPin, Search,
+  Navigation
 } from 'lucide-react';
+
+const STORAGE_BRANCHES = 'GIM_BRANCHES_DB';
+const STORAGE_ATTENDANCE = 'GIM_ATTENDANCE_DB';
 
 const DEFAULT_CRED_CONFIG: CredentialConfig = {
   primaryColor: '#4f46e5',
@@ -32,15 +39,63 @@ const DEFAULT_CRED_CONFIG: CredentialConfig = {
   showBranch: true,
   showDates: true,
   showDni: true,
+  
   fontColor: '#0f172a',
   fontSize: 20,
-  avatarSize: 96,
-  qrSize: 64,
   headerHeight: 96,
-  avatarPosY: -48,
-  qrPosX: 24,
-  qrPosY: 24,
-  textPadding: 24
+  
+  avatarSize: 100,
+  avatarPosX: 110,
+  avatarPosY: 50,
+  qrSize: 60,
+  qrPosX: 230,
+  qrPosY: 410,
+
+  namePosX: 30,
+  namePosY: 170,
+  nameSize: 22,
+  rolePosX: 30,
+  rolePosY: 210,
+  roleSize: 10,
+  fieldsPosX: 30,
+  fieldsPosY: 260,
+  fieldsSize: 12,
+
+  backPrimaryColor: '#0f172a',
+  backFontColor: '#ffffff',
+  
+  backShowAvatar: false,
+  backShowQr: true,
+  backShowName: true,
+  backShowRole: true,
+  backShowFields: true,
+  backShowDisclaimer: true,
+  backShowSignature: true,
+
+  backAvatarSize: 80,
+  backAvatarPosX: 120,
+  backAvatarPosY: 30,
+  backQrSize: 60,
+  backQrPosX: 230,
+  backQrPosY: 410,
+
+  backNamePosX: 32,
+  backNamePosY: 40,
+  backNameSize: 16,
+  backRolePosX: 32,
+  backRolePosY: 70,
+  backRoleSize: 9,
+  backFieldsPosX: 32,
+  backFieldsPosY: 100,
+  backFieldsSize: 9,
+
+  backDisclaimerText: 'ESTA CREDENCIAL ES PERSONAL E INTRANSFERIBLE. SU USO ESTÁ SUJETO A LOS REGLAMENTOS DE SEGURIDAD. EN CASO DE EXTRAVÍO CONTACTAR A SOPORTE@GIM.COM',
+  backDisclaimerSize: 9,
+  backDisclaimerPosX: 32,
+  backDisclaimerPosY: 150,
+  backSignaturePosX: 32,
+  backSignaturePosY: 250,
+  backSignatureSize: 50,
 };
 
 const App: React.FC = () => {
@@ -48,19 +103,36 @@ const App: React.FC = () => {
   const [view, setView] = useState<'login' | 'register' | 'app'>('login');
   const [activeTab, setActiveTab] = useState('dashboard');
   const [users, setUsers] = useState<User[]>([]);
-  const [attendances, setAttendances] = useState<Attendance[]>(MOCK_ATTENDANCE);
+  const [branches, setBranches] = useState<Branch[]>([]);
+  const [attendances, setAttendances] = useState<Attendance[]>([]);
   const [isInitializing, setIsInitializing] = useState(true);
-  const [exporting, setExporting] = useState(false);
   
-  // Credentials State
   const [credSelectedUserId, setCredSelectedUserId] = useState<string>('');
   const [credConfig, setCredConfig] = useState<CredentialConfig>(DEFAULT_CRED_CONFIG);
-
+  const [designerTab, setDesignerTab] = useState<'front' | 'back' | 'settings'>('front');
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  
+  const [isBranchModalOpen, setIsBranchModalOpen] = useState(false);
+  const [editingBranch, setEditingBranch] = useState<Branch | null>(null);
+  const [branchSearch, setBranchSearch] = useState('');
 
   const loadData = () => {
     const loadedUsers = authService.getUsers();
     setUsers(loadedUsers);
+
+    const savedBranches = localStorage.getItem(STORAGE_BRANCHES);
+    if (savedBranches) setBranches(JSON.parse(savedBranches));
+    else {
+      setBranches(MOCK_BRANCHES);
+      localStorage.setItem(STORAGE_BRANCHES, JSON.stringify(MOCK_BRANCHES));
+    }
+
+    const savedAtts = localStorage.getItem(STORAGE_ATTENDANCE);
+    if (savedAtts) setAttendances(JSON.parse(savedAtts));
+    else {
+      setAttendances(MOCK_ATTENDANCE);
+      localStorage.setItem(STORAGE_ATTENDANCE, JSON.stringify(MOCK_ATTENDANCE));
+    }
   };
 
   useEffect(() => {
@@ -85,11 +157,9 @@ const App: React.FC = () => {
     setUser(loggedInUser);
     localStorage.setItem('GIM_SESSION', JSON.stringify(loggedInUser));
     setView('app');
-    auditService.log(loggedInUser.id, 'AUTH_SESSION_START', 'Sesión iniciada correctamente');
   };
 
   const handleLogout = () => {
-    if (user) auditService.log(user.id, 'AUTH_LOGOUT', 'Cierre de sesión manual');
     localStorage.removeItem('GIM_SESSION');
     setUser(null);
     setView('login');
@@ -100,7 +170,6 @@ const App: React.FC = () => {
     authService.saveUsers(updatedList);
     setUsers(updatedList);
     setEditingUser(null);
-    auditService.log(user?.id || 'sys', 'USER_UPDATE', `Perfil de ${updatedUser.firstName} actualizado.`);
   };
 
   const saveCredentialDesign = () => {
@@ -108,7 +177,7 @@ const App: React.FC = () => {
     if (targetUser) {
       const updatedUser = { ...targetUser, credentialConfig: credConfig };
       handleUpdateUser(updatedUser);
-      alert('Diseño de credencial guardado para ' + targetUser.firstName);
+      alert('Diseño de credencial guardado profesionalmente.');
     }
   };
 
@@ -120,25 +189,18 @@ const App: React.FC = () => {
     }
   };
 
-  const handleAttendanceRecord = (type: 'in' | 'out', data: Partial<Attendance>) => {
-    if (type === 'in') {
-      const newAtt: Attendance = {
-        id: `att-${Date.now()}`,
-        userId: user!.id,
-        date: data.date!,
-        clockIn: data.clockIn!,
-        photoIn: data.photoIn,
-        latIn: data.latIn!,
-        lngIn: data.lngIn!,
-        isOutsidePerimeter: data.isOutsidePerimeter!,
-        status: 'present',
-      };
-      setAttendances(prev => [newAtt, ...prev]);
+  const handleSaveBranch = (branchData: Branch) => {
+    let updatedBranches;
+    if (branchData.id) {
+      updatedBranches = branches.map(b => b.id === branchData.id ? branchData : b);
     } else {
-      setAttendances(prev => prev.map(a => 
-        (a.userId === user!.id && !a.clockOut) ? { ...a, clockOut: data.clockOut, photoOut: data.photoOut } : a
-      ));
+      const newBranch = { ...branchData, id: `br-${Date.now()}` };
+      updatedBranches = [newBranch, ...branches];
     }
+    setBranches(updatedBranches);
+    localStorage.setItem(STORAGE_BRANCHES, JSON.stringify(updatedBranches));
+    setIsBranchModalOpen(false);
+    setEditingBranch(null);
   };
 
   if (isInitializing) return <div className="h-screen w-screen flex items-center justify-center bg-slate-900"><Loader2 className="w-10 h-10 animate-spin text-indigo-400" /></div>;
@@ -147,252 +209,142 @@ const App: React.FC = () => {
   if (!user) return null;
 
   const isAdmin = user.role === Role.ADMIN || user.role === Role.SUPERVISOR;
-  const currentBranch = MOCK_BRANCHES.find(b => b.id === user.branchId) || MOCK_BRANCHES[0];
-  const activeAttendance = attendances.find(a => a.userId === user.id && !a.clockOut) || null;
+  const currentBranch = branches.find(b => b.id === (user.branchId || 'b1')) || branches[0] || MOCK_BRANCHES[0];
   const credUser = users.find(u => u.id === credSelectedUserId) || user;
 
   return (
     <Layout user={user} activeTab={activeTab} setActiveTab={setActiveTab} onLogout={handleLogout}>
-      {activeTab === 'dashboard' && <Dashboard user={user} stats={{ totalEmployees: users.length, activeBranches: MOCK_BRANCHES.length, pendingRequests: 4, todayAttendance: attendances.length }} />}
+      {activeTab === 'dashboard' && <Dashboard user={user} stats={{ totalEmployees: users.length, activeBranches: branches.length, pendingRequests: 4, todayAttendance: attendances.length }} />}
       
       {activeTab === 'calendar' && <ShiftCalendar currentUser={user} />}
 
       {activeTab === 'attendance' && (
-        <div className="space-y-12">
+        <div className="space-y-12 pb-20">
           <div className="max-w-4xl mx-auto space-y-8">
-            {isAdmin && <AdminAttendance users={users} onRecord={(uid, type) => {
-               const newAtt: Attendance = { id: `att-adm-${Date.now()}`, userId: uid, date: new Date().toISOString().split('T')[0], clockIn: new Date().toISOString(), latIn: 0, lngIn: 0, isOutsidePerimeter: false, status: 'present' };
-               setAttendances(prev => [newAtt, ...prev]);
-            }} />}
-            <AttendanceClock user={user} branch={currentBranch} onRecord={handleAttendanceRecord} activeAttendance={activeAttendance} />
+            <AttendanceClock 
+              user={user} 
+              branch={currentBranch} 
+              onRecord={(type, data) => {
+                const newAtt = { ...data, id: `att-${Date.now()}`, userId: user.id } as Attendance;
+                const updated = [newAtt, ...attendances];
+                setAttendances(updated);
+                localStorage.setItem(STORAGE_ATTENDANCE, JSON.stringify(updated));
+              }} 
+              activeAttendance={attendances.find(a => a.userId === user.id && !a.clockOut) || null} 
+            />
           </div>
-          
-          <div className="border-t border-slate-200 pt-12">
-            <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-6">Explorador de Asistencia</h3>
-            <AttendanceHistory attendances={attendances} users={users} currentUser={user} />
-          </div>
+          <AttendanceHistory attendances={attendances} users={users} currentUser={user} />
         </div>
       )}
 
+      {activeTab === 'extra_shifts' && <ExtraShiftPlanner />}
+      
+      {activeTab === 'hours_control' && <HoursControl />}
+
+      {activeTab === 'payroll_v2' && <PayrollV2 />}
+
       {activeTab === 'users' && (
         <>
-          <UsersTable 
-            users={users} 
-            onEdit={(u) => setEditingUser(u)} 
-            onDelete={(id) => {
-              if (confirm('¿Estás seguro de eliminar este usuario?')) {
-                const updated = users.filter(u => u.id !== id);
-                authService.saveUsers(updated);
-                setUsers(updated);
-              }
-            }} 
-            onApprove={(id) => {
-              const updated = users.map(u => u.id === id ? { ...u, status: 'active' as const } : u);
-              authService.saveUsers(updated);
-              setUsers(updated);
-            }} 
-            onToggleStatus={(id) => {
-              const updated = users.map(u => u.id === id ? { ...u, status: u.status === 'active' ? 'inactive' as any : 'active' as any } : u);
-              authService.saveUsers(updated);
-              setUsers(updated);
-            }} 
-          />
-          {editingUser && (
-            <UserEditModal 
-              user={editingUser} 
-              branches={MOCK_BRANCHES} 
-              onClose={() => setEditingUser(null)} 
-              onSave={handleUpdateUser} 
-            />
-          )}
+          <UsersTable users={users} onEdit={(u) => setEditingUser(u)} onDelete={() => {}} onApprove={() => {}} onToggleStatus={() => {}} />
+          {editingUser && <UserEditModal user={editingUser} branches={branches} onClose={() => setEditingUser(null)} onSave={handleUpdateUser} />}
         </>
       )}
       
       {activeTab === 'shifts' && <ShiftPlanner />}
       
-      {activeTab === 'payroll' && <PayrollManager users={users} attendances={attendances} />}
-      
-      {activeTab === 'credentials' && (
+      {activeTab === 'branches' && (
         <div className="space-y-8 animate-in fade-in duration-500">
+          <div className="bg-white rounded-[2.5rem] p-10 border border-slate-200 shadow-sm space-y-8">
+            <div className="flex items-center justify-between">
+              <h3 className="text-2xl font-black text-slate-900 uppercase">Sedes y Sucursales</h3>
+              {isAdmin && (
+                <button onClick={() => { setEditingBranch(null); setIsBranchModalOpen(true); }} className="bg-indigo-600 text-white px-6 py-2.5 rounded-2xl text-[10px] font-black uppercase tracking-widest hover:bg-indigo-700 shadow-lg shadow-indigo-100 transition-all">
+                   <Plus className="w-4 h-4" /> Nueva Sede
+                </button>
+              )}
+            </div>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {branches.map(b => (
+                <div key={b.id} className="p-8 border border-slate-100 rounded-[2.5rem] bg-slate-50 hover:bg-white transition-all shadow-sm relative group">
+                  <MapPin className="w-8 h-8 text-indigo-600 mb-4" />
+                  <h4 className="font-black text-slate-900 uppercase tracking-tight text-lg">{b.name}</h4>
+                  <p className="text-xs text-slate-400 font-medium mb-6 truncate">{b.address}</p>
+                  <div className="bg-white p-3 rounded-2xl border border-slate-100 flex justify-between">
+                     <span className="text-[10px] font-black text-slate-400 uppercase">Radio</span>
+                     <span className="text-xs font-black text-indigo-600">{b.radius}m</span>
+                  </div>
+                  {isAdmin && (
+                    <div className="absolute top-6 right-6 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                      <button onClick={() => { setEditingBranch(b); setIsBranchModalOpen(true); }} className="p-2 bg-white text-indigo-600 rounded-xl shadow-sm border border-slate-100"><Edit3 className="w-4 h-4" /></button>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+          {isBranchModalOpen && <BranchModal branch={editingBranch} onClose={() => { setIsBranchModalOpen(false); setEditingBranch(null); }} onSave={handleSaveBranch} />}
+        </div>
+      )}
+
+      {activeTab === 'credentials' && (
+        <div className="space-y-8 animate-in fade-in duration-500 pb-20">
           <div className="flex flex-col xl:flex-row gap-8">
-            {/* Panel de Control de Diseño */}
-            <div className="w-full xl:w-96 space-y-6">
-              <div className="bg-white p-6 rounded-[2rem] border border-slate-200 shadow-sm space-y-6">
-                
+            <div className="w-full xl:w-[420px] space-y-6">
+              <div className="bg-white p-6 rounded-[2.5rem] border border-slate-200 shadow-sm space-y-6">
                 {isAdmin && (
                   <div className="space-y-2 border-b border-slate-100 pb-4">
                     <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-2">
-                      <UserIcon className="w-3 h-3" /> Seleccionar Colaborador
+                      <UserIcon className="w-3 h-3" /> Colaborador en Edición
                     </label>
                     <select 
                       value={credSelectedUserId}
                       onChange={(e) => handleCredUserChange(e.target.value)}
-                      className="w-full bg-slate-50 border border-slate-200 p-3 rounded-2xl text-xs font-bold outline-none focus:ring-2 focus:ring-indigo-500"
+                      className="w-full bg-slate-50 border border-slate-200 p-3 rounded-2xl text-xs font-bold outline-none"
                     >
                       {users.map(u => <option key={u.id} value={u.id}>{u.firstName} {u.lastName}</option>)}
                     </select>
                   </div>
                 )}
-
                 <div className="space-y-6">
-                  {/* Pestañas de Editor */}
-                  <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
-                    <button className="py-2 text-[10px] font-black uppercase rounded-xl bg-white text-indigo-600 shadow-sm">Estilo</button>
-                    <button className="py-2 text-[10px] font-black uppercase text-slate-400">Objetos</button>
+                  <div className="grid grid-cols-3 gap-2 p-1 bg-slate-100 rounded-2xl">
+                    <button onClick={() => setDesignerTab('front')} className={`py-2 text-[9px] font-black uppercase rounded-xl transition-all ${designerTab === 'front' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}>Frontal</button>
+                    <button onClick={() => setDesignerTab('back')} className={`py-2 text-[9px] font-black uppercase rounded-xl transition-all ${designerTab === 'back' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}>Trasera</button>
+                    <button onClick={() => setDesignerTab('settings')} className={`py-2 text-[9px] font-black uppercase rounded-xl transition-all ${designerTab === 'settings' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}>Layout</button>
                   </div>
-
-                  {/* Orientación y Estructura */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Orientación</label>
-                      <div className="flex bg-slate-50 p-1 rounded-xl">
-                        <button onClick={() => setCredConfig({...credConfig, orientation: 'vertical'})} className={`flex-1 py-1.5 text-[9px] font-bold rounded-lg ${credConfig.orientation === 'vertical' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}>VERT</button>
-                        <button onClick={() => setCredConfig({...credConfig, orientation: 'horizontal'})} className={`flex-1 py-1.5 text-[9px] font-bold rounded-lg ${credConfig.orientation === 'horizontal' ? 'bg-white shadow-sm text-indigo-600' : 'text-slate-400'}`}>HORIZ</button>
-                      </div>
+                  {designerTab === 'front' && (
+                    <div className="space-y-4 max-h-[400px] overflow-y-auto custom-scrollbar px-1">
+                      <DesignerSlider label="Pos. Nombre (X)" value={credConfig.namePosX} min={0} max={300} onChange={(v) => setCredConfig({...credConfig, namePosX: v})} />
+                      <DesignerSlider label="Pos. Nombre (Y)" value={credConfig.namePosY} min={0} max={500} onChange={(v) => setCredConfig({...credConfig, namePosY: v})} />
+                      <DesignerSlider label="Tamaño Foto" value={credConfig.avatarSize} min={40} max={180} onChange={(v) => setCredConfig({...credConfig, avatarSize: v})} />
                     </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Doble Cara</label>
-                      <button 
-                        onClick={() => setCredConfig({...credConfig, isDoubleSided: !credConfig.isDoubleSided})}
-                        className={`w-full py-2.5 rounded-xl text-[10px] font-bold uppercase ${credConfig.isDoubleSided ? 'bg-indigo-50 text-indigo-600 border border-indigo-200' : 'bg-slate-50 text-slate-400 border border-slate-100'}`}
-                      >
-                        {credConfig.isDoubleSided ? 'Activa' : 'Desactivada'}
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Colores */}
-                  <div className="grid grid-cols-2 gap-4">
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Header</label>
-                      <div className="flex gap-1">
-                        {['#4f46e5', '#0f172a', '#10b981', '#ef4444'].map(c => (
-                          <button key={c} onClick={() => setCredConfig({...credConfig, primaryColor: c})} className={`w-6 h-6 rounded-full border-2 ${credConfig.primaryColor === c ? 'border-indigo-600' : 'border-transparent'}`} style={{ backgroundColor: c }} />
-                        ))}
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <label className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Texto</label>
-                      <input type="color" value={credConfig.fontColor} onChange={(e) => setCredConfig({...credConfig, fontColor: e.target.value})} className="w-full h-8 rounded-lg cursor-pointer bg-transparent border-none" />
-                    </div>
-                  </div>
-
-                  {/* Sliders de Tamaño y Posición */}
-                  <div className="space-y-4 pt-4 border-t border-slate-100">
-                    <DesignerSlider label="Tamaño Texto" icon={<Type className="w-3 h-3" />} value={credConfig.fontSize} min={12} max={36} onChange={(v) => setCredConfig({...credConfig, fontSize: v})} />
-                    <DesignerSlider label="Tamaño Foto" icon={<Maximize className="w-3 h-3" />} value={credConfig.avatarSize} min={40} max={180} onChange={(v) => setCredConfig({...credConfig, avatarSize: v})} />
-                    <DesignerSlider label="Tamaño QR" icon={<RefreshCw className="w-3 h-3" />} value={credConfig.qrSize} min={30} max={120} onChange={(v) => setCredConfig({...credConfig, qrSize: v})} />
-                    <DesignerSlider label="Posición Foto (Y)" icon={<Move className="w-3 h-3" />} value={credConfig.avatarPosY} min={-100} max={100} onChange={(v) => setCredConfig({...credConfig, avatarPosY: v})} />
-                    <DesignerSlider label="Posición QR (X)" icon={<Move className="w-3 h-3" />} value={credConfig.qrPosX} min={10} max={200} onChange={(v) => setCredConfig({...credConfig, qrPosX: v})} />
-                  </div>
-
-                  {/* Visibilidad de Campos */}
-                  <div className="grid grid-cols-2 gap-2 pt-4 border-t border-slate-100">
-                    <FieldToggle label="Depto" active={credConfig.showDepartment} onClick={() => setCredConfig({...credConfig, showDepartment: !credConfig.showDepartment})} />
-                    <FieldToggle label="Sede" active={credConfig.showBranch} onClick={() => setCredConfig({...credConfig, showBranch: !credConfig.showBranch})} />
-                    <FieldToggle label="DNI" active={credConfig.showDni} onClick={() => setCredConfig({...credConfig, showDni: !credConfig.showDni})} />
-                    <FieldToggle label="Fechas" active={credConfig.showDates} onClick={() => setCredConfig({...credConfig, showDates: !credConfig.showDates})} />
-                  </div>
+                  )}
                 </div>
-
-                <div className="pt-6 grid grid-cols-2 gap-3">
-                   <button 
-                    onClick={saveCredentialDesign}
-                    className="flex-1 bg-indigo-600 text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 hover:bg-indigo-700 transition-all shadow-xl shadow-indigo-100"
-                   >
-                     <Save className="w-4 h-4" /> Guardar
-                   </button>
-                   <button className="flex-1 bg-slate-900 text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest flex items-center justify-center gap-2 hover:bg-slate-800 transition-all">
-                     <Download className="w-4 h-4" /> PDF
-                   </button>
-                </div>
+                <button onClick={saveCredentialDesign} className="w-full bg-indigo-600 text-white py-4 rounded-2xl font-black uppercase text-[10px] tracking-widest hover:bg-indigo-700 shadow-xl shadow-indigo-100 transition-all flex items-center justify-center gap-2">
+                  <Save className="w-5 h-5" /> Guardar Perfil Credencial
+                </button>
               </div>
             </div>
-
-            {/* Espacio de Trabajo / Preview */}
-            <div className="flex-1 space-y-4">
-              <div className="flex items-center justify-between px-4">
-                <div className="flex items-center gap-2">
-                  <div className="p-2 bg-indigo-100 text-indigo-600 rounded-xl"><Eye className="w-5 h-5" /></div>
-                  <h3 className="font-black text-slate-800 uppercase text-sm tracking-tight">Mesa de Diseño</h3>
-                </div>
-                <div className="flex items-center gap-2">
-                  <span className="text-[10px] font-bold text-slate-400 uppercase bg-white px-3 py-1 rounded-full border border-slate-100">Escala 1:1</span>
-                </div>
-              </div>
-              <div className="flex-1 bg-slate-200/40 rounded-[3rem] p-12 flex items-center justify-center border-2 border-dashed border-slate-300 min-h-[600px] transition-all overflow-hidden relative">
-                 <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#4f46e5 1px, transparent 0)', backgroundSize: '24px 24px' }}></div>
-                 <CredentialCard user={credUser} branch={currentBranch} config={credConfig} />
-              </div>
+            <div className="flex-1 bg-slate-300/20 rounded-[4rem] p-12 flex items-center justify-center border-2 border-dashed border-slate-400/30 min-h-[600px] relative overflow-hidden">
+               <div className="absolute inset-0 opacity-5 pointer-events-none" style={{ backgroundImage: 'radial-gradient(#4f46e5 1px, transparent 0)', backgroundSize: '24px 24px' }}></div>
+               <CredentialCard user={credUser} branch={currentBranch} config={credConfig} />
             </div>
           </div>
         </div>
       )}
 
-      {activeTab === 'audit' && (
-         <div className="space-y-12">
-            <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden">
-               <div className="p-10 border-b border-slate-100"><h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Centro de Notificaciones</h3></div>
-               <NotificationCenter />
-            </div>
-            
-            <div className="bg-white rounded-[2.5rem] shadow-sm border border-slate-200 overflow-hidden">
-               <div className="p-10 border-b border-slate-100"><h3 className="text-xl font-black text-slate-900 uppercase tracking-tight">Logs de Acceso</h3></div>
-               <div className="overflow-x-auto">
-                 <table className="w-full text-left text-xs">
-                   <thead className="bg-slate-50"><tr><th className="px-10 py-5 font-black uppercase tracking-widest text-slate-400">Usuario</th><th className="px-10 py-5 font-black uppercase tracking-widest text-slate-400">Resultado</th><th className="px-10 py-5 font-black uppercase tracking-widest text-slate-400">Fecha y Hora</th></tr></thead>
-                   <tbody className="divide-y divide-slate-100">{authService.getAccessLogs().map(l => <tr key={l.id} className="hover:bg-slate-50 transition-colors"><td className="px-10 py-5 font-bold text-slate-900">{l.email}</td><td className="px-10 py-5"><span className={`px-2 py-1 rounded-md font-bold uppercase ${l.result === 'SUCCESS' ? 'text-emerald-600 bg-emerald-50' : 'text-rose-600 bg-rose-50'}`}>{l.result}</span></td><td className="px-10 py-5 font-mono text-slate-500">{new Date(l.timestamp).toLocaleString()}</td></tr>)}</tbody>
-                 </table>
-               </div>
-            </div>
-         </div>
-      )}
-
-      {activeTab === 'branches' && (
-        <div className="bg-white rounded-[2.5rem] p-10 border border-slate-200">
-          <h3 className="text-xl font-black text-slate-900 uppercase tracking-tight mb-6">Sedes y Sucursales</h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            {MOCK_BRANCHES.map(b => (
-              <div key={b.id} className="p-8 border border-slate-100 rounded-3xl bg-slate-50 flex items-center justify-between">
-                <div>
-                  <p className="font-black text-slate-900 uppercase tracking-tight">{b.name}</p>
-                  <p className="text-xs text-slate-500 font-medium">{b.address}</p>
-                </div>
-                <div className="p-3 bg-white rounded-2xl shadow-sm"><Settings2 className="w-5 h-5 text-indigo-600" /></div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
+      {activeTab === 'audit' && <NotificationCenter />}
     </Layout>
   );
 };
 
-const DesignerSlider = ({ label, icon, value, min, max, onChange }: any) => (
+const DesignerSlider = ({ label, value, min, max, onChange }: any) => (
   <div className="space-y-1">
-    <div className="flex items-center justify-between mb-1">
-      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest flex items-center gap-1">
-        {icon} {label}
-      </span>
-      <span className="text-[9px] font-black text-indigo-600 bg-indigo-50 px-1.5 rounded">{value}px</span>
+    <div className="flex items-center justify-between">
+      <span className="text-[9px] font-black text-slate-400 uppercase tracking-widest">{label}</span>
+      <span className="text-[10px] font-black text-indigo-600 bg-indigo-50 px-2 py-0.5 rounded">{value}px</span>
     </div>
-    <input 
-      type="range" min={min} max={max} value={value} 
-      onChange={(e) => onChange(parseInt(e.target.value))}
-      className="w-full h-1 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600"
-    />
+    <input type="range" min={min} max={max} value={value} onChange={(e) => onChange(parseInt(e.target.value))} className="w-full h-1 bg-slate-100 rounded-lg appearance-none cursor-pointer accent-indigo-600" />
   </div>
-);
-
-const FieldToggle = ({ label, active, onClick }: any) => (
-  <button 
-    onClick={onClick}
-    className={`py-2 rounded-xl text-[9px] font-bold uppercase border transition-all ${
-      active ? 'bg-indigo-600 text-white border-indigo-700 shadow-sm' : 'bg-white text-slate-400 border-slate-100'
-    }`}
-  >
-    {label}
-  </button>
 );
 
 export default App;

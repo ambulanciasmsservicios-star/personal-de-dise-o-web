@@ -9,25 +9,22 @@ import {
   CreditCard, 
   Activity, 
   Settings,
-  Bell,
-  LogOut,
-  Camera,
-  CheckCircle,
-  AlertCircle,
-  XCircle,
-  Download,
-  Share2,
-  CalendarDays
+  CalendarDays,
+  PlusCircle,
+  BarChart3,
+  Receipt
 } from 'lucide-react';
 
 export const NAVIGATION_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: <Activity className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
-  { id: 'calendar', label: 'Calendario', icon: <CalendarDays className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
-  { id: 'attendance', label: 'Asistencia', icon: <Clock className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
-  { id: 'shifts', label: 'Planificación', icon: <Calendar className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
+  { id: 'calendar', label: 'Mi Calendario', icon: <CalendarDays className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
+  { id: 'attendance', label: 'Mi Asistencia', icon: <Clock className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
+  { id: 'extra_shifts', label: 'Turnos Extra', icon: <PlusCircle className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
+  { id: 'hours_control', label: 'Control de Horas', icon: <BarChart3 className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
+  { id: 'payroll_v2', label: 'Liquidaciones', icon: <Receipt className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
+  { id: 'shifts', label: 'Planificación Base', icon: <Calendar className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
   { id: 'users', label: 'Usuarios', icon: <Users className="w-5 h-5" />, roles: ['Administrador', 'Supervisor'] },
   { id: 'branches', label: 'Sucursales', icon: <MapPin className="w-5 h-5" />, roles: ['Administrador'] },
-  { id: 'payroll', label: 'Remuneraciones', icon: <FileText className="w-5 h-5" />, roles: ['Administrador', 'Supervisor', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
   { id: 'credentials', label: 'Credenciales', icon: <CreditCard className="w-5 h-5" />, roles: ['Administrador', 'Usuario', 'Tens', 'Conductor', 'Enfermero'] },
   { id: 'audit', label: 'Auditoría', icon: <Settings className="w-5 h-5" />, roles: ['Administrador'] },
 ];

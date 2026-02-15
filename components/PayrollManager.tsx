@@ -13,7 +13,12 @@ const PayrollManager: React.FC<PayrollManagerProps> = ({ users, attendances }) =
   const [selectedMonth, setSelectedMonth] = useState(new Date().getMonth());
   const [selectedYear, setSelectedYear] = useState(new Date().getFullYear());
 
-  const mockPayrolls = users.map(u => generatePayrollForUser(u, attendances, selectedMonth, selectedYear));
+  // Fetch assigned shifts and shifts from localStorage to satisfy the generatePayrollForUser signature
+  const assignedShifts = JSON.parse(localStorage.getItem('GIM_CALENDAR_EVENTS') || '[]');
+  const shifts = JSON.parse(localStorage.getItem('GIM_SHIFTS') || '[]');
+
+  // Fixed missing arguments: added assignedShifts and shifts to the generatePayrollForUser call
+  const mockPayrolls = users.map(u => generatePayrollForUser(u, attendances, assignedShifts, shifts, selectedMonth, selectedYear));
 
   return (
     <div className="space-y-6">
